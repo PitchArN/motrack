@@ -28,9 +28,9 @@ class PoseEstimationHelper {
   late final IsolateInference _isolateInference;
 
   _loadModel() async {
-    _interpreter = await Interpreter.fromAsset(
-        // 'assets/pose_detection.tflite');
-        'assets/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite');
+    _interpreter =
+        await Interpreter.fromAsset('assets/pose_landmark_lite.tflite');
+    // 'assets/posenet_mobilenet_v1_100_257x257_multi_kpt_stripped.tflite');
     _inputTensor = _interpreter.getInputTensors().first;
   }
 

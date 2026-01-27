@@ -15,24 +15,26 @@
  */
 
 import 'dart:io';
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:pose_estimation/helper/pose_estimation_helper.dart';
-import 'package:pose_estimation/models/person.dart';
+import 'package:pose_estimation/helper/pose33_estimation_helper.dart';
+import 'package:pose_estimation/models/33person.dart';
+import 'package:pose_estimation/screen/pose_camera_screen.dart';
 
-import 'models/body_part.dart';
+import 'models/33body_part.dart';
 
 late List<CameraDescription> _cameras;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _cameras = await availableCameras();
-  runApp(const MyApp());
+  runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({
+    super.key,
+  });
 
   // This widget is the root of your application.
   @override
@@ -43,33 +45,31 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
         useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Pose Estimation home page'),
+      // home: const MyHomePage(title: 'Pose Estimation home page'),
+      home: MainPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<MainPage> createState() => _MainPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
+class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   CameraController? _cameraController;
   bool _isProcessing = false;
   Person? _person;
-  late PoseEstimationHelper _poseEstimationHelper;
+  late Pose33EstimationHelper _poseEstimationHelper;
   late CameraDescription _cameraDescription;
 
-  // init camera
   _initCamera() {
     _cameraDescription = _cameras.firstWhere(
         (element) => element.lensDirection == CameraLensDirection.front);
     _cameraController = CameraController(
-        _cameraDescription, ResolutionPreset.low,
+        _cameraDescription, ResolutionPreset.ultraHigh,
         enableAudio: false,
         imageFormatGroup: Platform.isIOS
             ? ImageFormatGroup.bgra8888
@@ -89,6 +89,7 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     }
     _isProcessing = true;
     final persons = await _poseEstimationHelper.estimatePoses(cameraImage);
+    print('Persons: $persons');
     _isProcessing = false;
     if (mounted) {
       setState(() {
@@ -97,10 +98,10 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
     }
   }
 
-  // this function using config camera and init model
+// this function using config camera and init model
   _initHelper() async {
     _initCamera();
-    _poseEstimationHelper = PoseEstimationHelper();
+    _poseEstimationHelper = Pose33EstimationHelper();
     await _poseEstimationHelper.initHelper();
   }
 
@@ -134,7 +135,6 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
-    _poseEstimationHelper.close();
     super.dispose();
   }
 
@@ -176,12 +176,6 @@ class _MyHomePageState extends State<MyHomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // appBar: AppBar(
-      //   title: Center(
-      //     child: Image.asset('assets/images/tfl_logo.png'),
-      //   ),
-      //   backgroundColor: Colors.black.withValues(alpha: 0.5),
-      // ),
       body: resultWidget(context),
     );
   }
@@ -191,32 +185,42 @@ class OverlayView extends CustomPainter {
   OverlayView({required double scale}) : _scale = scale;
   static const _minConfidence = 0.2;
   static const _bodyJoints = [
-    [BodyPart.nose, BodyPart.leftEye],
-    [BodyPart.nose, BodyPart.rightEye],
-    [BodyPart.leftEye, BodyPart.leftEar],
-    [BodyPart.rightEye, BodyPart.rightEar],
-    [BodyPart.nose, BodyPart.leftShoulder],
-    [BodyPart.nose, BodyPart.rightShoulder],
+    [BodyPart.nose, BodyPart.leftEyeInner],
+    [BodyPart.leftEyeInner, BodyPart.leftEye],
+    [BodyPart.leftEye, BodyPart.leftEyeOuter],
+    [BodyPart.leftEyeOuter, BodyPart.leftEar],
+    [BodyPart.nose, BodyPart.rightEyeInner],
+    [BodyPart.rightEyeInner, BodyPart.rightEye],
+    [BodyPart.rightEye, BodyPart.rightEyeOuter],
+    [BodyPart.rightEyeOuter, BodyPart.rightEar],
+    [BodyPart.mouthLeft, BodyPart.mouthRight],
+    [BodyPart.leftShoulder, BodyPart.rightShoulder],
     [BodyPart.leftShoulder, BodyPart.leftElbow],
     [BodyPart.leftElbow, BodyPart.leftWrist],
+    [BodyPart.leftWrist, BodyPart.leftPinky],
+    [BodyPart.leftWrist, BodyPart.leftIndex],
+    [BodyPart.leftWrist, BodyPart.leftThumb],
     [BodyPart.rightShoulder, BodyPart.rightElbow],
     [BodyPart.rightElbow, BodyPart.rightWrist],
-    [BodyPart.leftShoulder, BodyPart.rightShoulder],
+    [BodyPart.rightWrist, BodyPart.rightPinky],
+    [BodyPart.rightWrist, BodyPart.rightIndex],
+    [BodyPart.rightWrist, BodyPart.rightThumb],
     [BodyPart.leftShoulder, BodyPart.leftHip],
     [BodyPart.rightShoulder, BodyPart.rightHip],
     [BodyPart.leftHip, BodyPart.rightHip],
     [BodyPart.leftHip, BodyPart.leftKnee],
     [BodyPart.leftKnee, BodyPart.leftAnkle],
+    [BodyPart.leftAnkle, BodyPart.leftHeel],
+    [BodyPart.leftAnkle, BodyPart.leftFootIndex],
     [BodyPart.rightHip, BodyPart.rightKnee],
-    [BodyPart.rightKnee, BodyPart.rightAnkle]
+    [BodyPart.rightKnee, BodyPart.rightAnkle],
+    [BodyPart.rightAnkle, BodyPart.rightHeel],
+    [BodyPart.rightAnkle, BodyPart.rightFootIndex],
+    [BodyPart.leftHeel, BodyPart.leftFootIndex],
+    [BodyPart.rightHeel, BodyPart.rightFootIndex],
   ];
   final double _scale;
   Person? _persons;
-
-  final Paint _strokePaint = Paint()
-    ..color = Colors.red
-    ..strokeWidth = 5
-    ..style = PaintingStyle.stroke;
 
   final Paint _circlePaint = Paint()
     ..color = Colors.red
@@ -225,6 +229,13 @@ class OverlayView extends CustomPainter {
 
   updatePerson(Person persons) {
     _persons = persons;
+  }
+
+  // Generate a color for each line based on its index
+  Color _getLineColor(int index) {
+    // Use HSV to get visually distinct colors
+    final hue = (index * 360 / _bodyJoints.length) % 360;
+    return HSVColor.fromAHSV(1.0, hue, 0.8, 0.9).toColor();
   }
 
   @override
@@ -239,13 +250,17 @@ class OverlayView extends CustomPainter {
             5,
             _circlePaint);
       });
-      for (var index in _bodyJoints) {
+      for (var i = 0; i < _bodyJoints.length; i++) {
+        var index = _bodyJoints[i];
         final pointA = _persons?.keyPoints[index[0].index].coordinate;
         final pointB = _persons?.keyPoints[index[1].index].coordinate;
-        // drawLine
         if (pointA != null && pointB != null) {
+          final Paint linePaint = Paint()
+            ..color = _getLineColor(i)
+            ..strokeWidth = 5
+            ..style = PaintingStyle.stroke;
           canvas.drawLine(Offset(pointA.dx * _scale, pointA.dy * _scale),
-              Offset(pointB.dx * _scale, pointB.dy * _scale), _strokePaint);
+              Offset(pointB.dx * _scale, pointB.dy * _scale), linePaint);
         }
       }
     }
